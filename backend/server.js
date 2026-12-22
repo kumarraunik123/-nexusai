@@ -1,7 +1,16 @@
+
 const express = require("express");
 const dotenv = require("dotenv");
 const cors = require("cors");
 
+// ==========================================
+// ENVIRONMENT CONFIGURATION
+// ==========================================
+dotenv.config();
+
+// ==========================================
+// IMPORTS
+// ==========================================
 const connectDB = require("./src/config/database");
 const authRoutes = require("./src/routes/authRoutes");
 const adminRoutes = require("./src/routes/adminRoutes");
@@ -11,8 +20,9 @@ const {
   errorHandler,
 } = require("./src/middleware/errorMiddleware");
 
-dotenv.config();
-
+// ==========================================
+// EXPRESS APPLICATION
+// ==========================================
 const app = express();
 
 // ==========================================
@@ -20,12 +30,6 @@ const app = express();
 // ==========================================
 app.use(cors());
 app.use(express.json());
-
-// ==========================================
-// API ROUTES
-// ==========================================
-app.use("/api/auth", authRoutes);
-app.use("/api/admin", adminRoutes);
 
 // ==========================================
 // HEALTH CHECK
@@ -38,16 +42,25 @@ app.get("/api/health", (req, res) => {
 });
 
 // ==========================================
+// API ROUTES
+// ==========================================
+app.use("/api/auth", authRoutes);
+app.use("/api/admin", adminRoutes);
+
+// ==========================================
 // ERROR HANDLING
 // ==========================================
 app.use(notFound);
 app.use(errorHandler);
 
 // ==========================================
-// SERVER STARTUP
+// SERVER CONFIGURATION
 // ==========================================
 const PORT = process.env.PORT || 5000;
 
+// ==========================================
+// SERVER STARTUP
+// ==========================================
 const startServer = async () => {
   try {
     await connectDB();
@@ -56,17 +69,31 @@ const startServer = async () => {
       console.log(`NexusAI server running on port ${PORT}`);
     });
 
-    // Graceful shutdown
+    // ==========================================
+    // GRACEFUL SHUTDOWN
+    // ==========================================
+    let isShuttingDown = false;
+
     const shutdown = (signal) => {
+      if (isShuttingDown) return;
+
+      isShuttingDown = true;
+
       console.log(`${signal} received. Shutting down server...`);
 
       server.close(async () => {
-        const mongoose = require("mongoose");
+        try {
+          const mongoose = require("mongoose");
 
-        await mongoose.connection.close();
+          await mongoose.connection.close();
 
-        console.log("Server and MongoDB connection closed.");
-        process.exit(0);
+          console.log("Server and MongoDB connection closed.");
+
+          process.exit(0);
+        } catch (error) {
+          console.error("Shutdown error:", error.message);
+          process.exit(1);
+        }
       });
     };
 
@@ -79,4 +106,10 @@ const startServer = async () => {
   }
 };
 
-startServer();  
+// ==========================================
+// START APPLICATION
+// ==========================================
+startServer();
+
+module.exports = app;   
+
