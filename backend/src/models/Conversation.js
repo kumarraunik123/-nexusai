@@ -3,13 +3,31 @@ const mongoose = require("mongoose");
 
 const conversationSchema = new mongoose.Schema(
   {
-    participants: [
-      {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "User",
-        required: true,
-      },
-    ],
+    participants: {
+      type: [
+        {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "User",
+          required: true,
+        },
+      ],
+      validate: [
+        {
+          validator: function (value) {
+            return value.length >= 2;
+          },
+          message: "A conversation must have at least two participants",
+        },
+        {
+          validator: function (value) {
+            return (
+              new Set(value.map((id) => id.toString())).size === value.length
+            );
+          },
+          message: "Duplicate participants are not allowed",
+        },
+      ],
+    },
 
     isGroup: {
       type: Boolean,
@@ -41,6 +59,6 @@ const conversationSchema = new mongoose.Schema(
   }
 );
 
+// Index for efficient participant-based conversation queries
 conversationSchema.index({ participants: 1 });
-
-module.exports = mongoose.model("Conversation", conversationSchema); 
+module.exports = mongoose.model("Conversation", conversationSchema);
